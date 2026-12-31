@@ -15,11 +15,30 @@ export default function Upload() {
   URL.revokeObjectURL(url);
   setPhotos((old) => old.filter((p) => p.url !== url));
 }
+const [message, setMessage] = useState("");
+
+async function sendPhotos() {
+  const form = new FormData();
+  photos.forEach((p) => form.append("photos", p.file));
+  setMessage("Uploading...");
+  try {
+    const res = await fetch("/api/uploads", { method: "POST", body: form });
+    if (!res.ok) throw new Error();
+    const data = await res.json();
+    setMessage(`Server received ${data.received.length} photos`);
+  } catch {
+    setMessage("Upload failed. Please try again.");
+  }
+}
 
   return (
     <main>
       <h2>Upload bills</h2>
-      <input type="file" accept="image/*" multiple onChange={addPhotos} />
+      <label style={{ display: "block", maxWidth: 360, margin: "0 auto", padding: "32px 16px",
+  background: "#14563f", color: "#fff", borderRadius: 14, fontSize: 24, cursor: "pointer" }}>
+  📷 Add bill photos
+  <input type="file" accept="image/*" multiple onChange={addPhotos} hidden />
+</label>
       <p>{photos.length} photos selected</p>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
         {photos.map((p) => (
@@ -30,6 +49,11 @@ export default function Upload() {
   </div>
 ))}
       </div>
+     <button onClick={sendPhotos} disabled={photos.length === 0}
+  style={{ fontSize: 22, padding: "16px 48px", marginTop: 16 }}>
+  Upload {photos.length} bills
+</button>
+<p>{message}</p>
     </main>
   );
 }
